@@ -1,6 +1,26 @@
 {
-  "girasol": 414.29899263473726,
-  "maiz": 184.0952802848863,
-  "soja": 333.6000587025992,
-  "trigo": 214.00080520678057
+  "girasol": {
+    "precio_usd_tn": 501.33,
+    "semana": "2026-11-29",
+    "ultima_cotizacion_real": "2026-10-13",
+    "precio_ars_ultima_cotizacion": 796855.0
+  },
+  "maiz": {
+    "precio_usd_tn": 170.95,
+    "semana": "2026-11-29",
+    "ultima_cotizacion_real": "2026-11-25",
+    "precio_ars_ultima_cotizacion": 271000.0
+  },
+  "soja": {
+    "precio_usd_tn": 360.08,
+    "semana": "2026-11-29",
+    "ultima_cotizacion_real": "2026-11-25",
+    "precio_ars_ultima_cotizacion": 574700.0
+  },
+  "trigo": {
+    "precio_usd_tn": 187.48,
+    "semana": "2026-11-29",
+    "ultima_cotizacion_real": "2026-11-25",
+    "precio_ars_ultima_cotizacion": 303000.0
+  }
 }

@@ -3,7 +3,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from prediccion_campo import calcular_prediccion_campo
+from prediccion_campo import calcular_prediccion_campo, PrediccionNoDisponible
 
 RUTA_LOTES = "lotes_productor.csv"
 RUTA_NDVI_DIR = Path("ndvi_lotes")
@@ -36,7 +36,12 @@ def main():
     tabla_te = tabla_te.set_index(["Departamento_id", "Cultivo"])["Rinde(qq/Ha)"]
     promedio_global = tabla_te.mean()
 
-    df_ventanas = pd.read_csv(RUTA_VENTANAS)
+    rinde_historico = None
+    if (MODELS_DIR / "rinde_historico_departamento_cultivo.csv").exists():
+        rinde_historico = pd.read_csv(MODELS_DIR / "rinde_historico_departamento_cultivo.csv")
+        rinde_historico["Departamento_id"] = rinde_historico["Departamento_id"].apply(lambda x: str(int(float(x))).zfill(5))
+
+    df_ventanas = pd.read_csv(RUTA_VENTANAS).drop_duplicates(subset=["cultivo", "zona", "etapa"])
     mapa_zona_pas = pd.read_csv(RUTA_MAPA_ZONA_PAS)
     mapa_zona_pas["departamento_id"] = mapa_zona_pas["departamento_id"].apply(lambda x: str(int(float(x))).zfill(5))
     mapa_zona_mani = pd.read_csv(RUTA_MAPA_ZONA_MANI)
@@ -53,18 +58,15 @@ def main():
         anio_inicio = lote["fecha_siembra"].year if lote["fecha_siembra"].month > 6 else lote["fecha_siembra"].year - 1
         campania = f"{anio_inicio}/{anio_inicio + 1}"
 
+        argumentos = dict(lat=lote["lat"], lon=lote["lon"], cultivo=lote["cultivo"], campania=campania,
+                          fecha_siembra=lote["fecha_siembra"], df_ventanas=df_ventanas, df_ndvi_punto=df_ndvi_punto,
+                          mapa_zona_pas=mapa_zona_pas, mapa_zona_mani=mapa_zona_mani,
+                          tabla_target_encoding=tabla_te, promedio_global=promedio_global,
+                          rinde_historico=rinde_historico)
         try:
-            pred_con_te, depto_id, depto_nombre, zona, _ = calcular_prediccion_campo(
-                lote["lat"], lote["lon"], lote["cultivo"], campania, lote["fecha_siembra"],
-                df_ventanas, df_ndvi_punto, modelo_con_te, features_con_te,
-                mapa_zona_pas, mapa_zona_mani, tabla_te, promedio_global,
-            )
-            pred_sin_te, _, _, _, _ = calcular_prediccion_campo(
-                lote["lat"], lote["lon"], lote["cultivo"], campania, lote["fecha_siembra"],
-                df_ventanas, df_ndvi_punto, modelo_sin_te, features_sin_te,
-                mapa_zona_pas, mapa_zona_mani, tabla_te, promedio_global,
-            )
-        except Exception as e:
+            pred_con_te = calcular_prediccion_campo(modelo_final=modelo_con_te, features=features_con_te, **argumentos)["prediccion"]
+            pred_sin_te = calcular_prediccion_campo(modelo_final=modelo_sin_te, features=features_sin_te, **argumentos)["prediccion"]
+        except (PrediccionNoDisponible, ValueError) as e:
             print(f"Lote {lote_id}: ERROR -- {e}")
             continue
 

@@ -1,4 +1,7 @@
 import json
+from functools import lru_cache
+from pathlib import Path
+
 import requests
 import pandas as pd
 import numpy as np
@@ -174,6 +177,8 @@ def categorizar_oni(valor, config_oni):
     durante 5 temporadas SEAS consecutivas) — es una simplificación que
     categoriza el promedio de una ventana de floración/llenado puntual.
     """
+    if pd.isna(valor):
+        return np.nan
     if valor >= config_oni["umbral_nino"]:
         return "Niño"
     elif valor <= config_oni["umbral_nina"]:
@@ -281,80 +286,220 @@ def obtener_zona_para_departamento(departamento_id, cultivo, mapa_zona_pas, mapa
 def obtener_target_encoding(departamento_id, cultivo, tabla_promedio, promedio_global):
     """
     Busca el promedio histórico de Rinde(qq/Ha) para (Departamento, Cultivo)
-    en la tabla guardada por el notebook 05 (5.14). Si la combinación nunca
-    se vio en el histórico (cultivo nuevo en ese departamento), usa el
-    promedio_global como fallback -- mismo criterio que ya usa
-    entrenar_con_kfold para las combinaciones no vistas en cada fold.
+    en la tabla guardada por el notebook 05. Si la combinación nunca se vio
+    en el histórico (cultivo nuevo en ese departamento), usa el promedio del
+    cultivo en la tabla (mismo criterio que el target encoding por fold del
+    notebook 05) y, si el cultivo tampoco está, promedio_global.
     """
     clave = (departamento_id, cultivo)
     if clave in tabla_promedio.index:
         return tabla_promedio.loc[clave]
-    print(f"AVISO: sin historial de {cultivo} en departamento {departamento_id} -- usando promedio global como fallback.")
+    del_cultivo = tabla_promedio[tabla_promedio.index.get_level_values(1) == cultivo]
+    if len(del_cultivo):
+        print(f"AVISO: sin historial de {cultivo} en departamento {departamento_id} -- usando el promedio del cultivo.")
+        return float(del_cultivo.mean())
+    print(f"AVISO: sin historial de {cultivo} -- usando el promedio global como fallback.")
     return promedio_global
 
 
+class PrediccionNoDisponible(ValueError):
+    """La predicción no se puede hacer con datos completos (ventana incompleta, feature faltante, etc.)."""
+
+
+def normalizar_cultivo(cultivo):
+    """Minúsculas y sin espacios de más; valida contra CULTIVO_A_VENTANA."""
+    normalizado = " ".join(str(cultivo).strip().lower().split())
+    if normalizado not in CULTIVO_A_VENTANA:
+        raise ValueError(
+            f"Cultivo '{cultivo}' no reconocido. Valores válidos: {', '.join(sorted(CULTIVO_A_VENTANA))}."
+        )
+    return normalizado
+
+
+@lru_cache(maxsize=4)
+def _ndvi_departamentos(ndvi_dir, ruta_geojson):
+    """Serie NDVI promedio de cada departamento (todas las coberturas), igual que en el notebook 03:
+    capa _250m_16_days_NDVI de AppEEARS, aid -> departamento por el orden del geojson, fecha_media = Date + 8 días."""
+    with open(ruta_geojson, "r", encoding="utf-8") as f:
+        gj = json.load(f)
+    aid_a_depto = {f"aid{i + 1:04d}": feat["properties"]["id"] for i, feat in enumerate(gj["features"])}
+    archivos = sorted(p for p in Path(ndvi_dir).glob("*.csv") if "pixel_reliability" not in p.name)
+    if not archivos:
+        raise FileNotFoundError(f"No hay archivos NDVI en {ndvi_dir}")
+    df = pd.concat([pd.read_csv(p, usecols=["aid", "Date", "Mean"]) for p in archivos], ignore_index=True)
+    df["Departamento_id"] = df["aid"].map(aid_a_depto)
+    df["fecha_media"] = pd.to_datetime(df["Date"]) + pd.Timedelta(days=8)
+    return df.rename(columns={"Mean": "ndvi"})[["Departamento_id", "fecha_media", "ndvi"]]
+
+
+def cargar_ndvi_departamento(departamento_id, ndvi_dir="../data/raw/ndvi_departamentos",
+                             ruta_geojson="../data/raw/departamentos_boxes.geojson"):
+    df = _ndvi_departamentos(str(ndvi_dir), str(ruta_geojson))
+    serie = df[df["Departamento_id"] == departamento_id][["fecha_media", "ndvi"]].sort_values("fecha_media")
+    if serie.empty:
+        raise PrediccionNoDisponible(f"No hay serie NDVI para el departamento {departamento_id} en {ndvi_dir}.")
+    return serie.reset_index(drop=True)
+
+
+def _ventanas_del_campo(cultivo_ventana, zona, anio_inicio, df_ventanas):
+    ventanas = df_ventanas[(df_ventanas["cultivo"] == cultivo_ventana) & (df_ventanas["zona"] == zona)]
+    if ventanas.empty:
+        raise PrediccionNoDisponible(f"No hay ventana fenológica definida para {cultivo_ventana} en {zona}.")
+    return {v["etapa"]: calcular_fechas_ventana(v, anio_inicio) for _, v in ventanas.iterrows()}
+
+
+def _features_ndvi(df_camp_fila, departamento_id, serie_ndvi, df_ventanas, etapas, fuente):
+    """NDVI promedio por etapa con una serie dada. Error si la serie no cubre la ventana completa."""
+    if serie_ndvi is None or serie_ndvi.empty:
+        raise PrediccionNoDisponible(f"No hay serie NDVI ({fuente}) para calcular las features de NDVI.")
+    ultima = pd.Timestamp(serie_ndvi["fecha_media"].max()) + pd.Timedelta(days=8)  # fin del último compuesto
+    for etapa, (inicio, fin) in etapas.items():
+        if fin > ultima:
+            raise PrediccionNoDisponible(
+                f"NDVI ({fuente}) incompleto para {etapa}: la ventana termina el {fin.date()} y el último "
+                f"compuesto MODIS disponible cubre hasta el {ultima.date()}."
+            )
+    resultados = calcular_features_ndvi(df_camp_fila, {departamento_id: serie_ndvi}, df_ventanas)
+    return {f"ndvi_promedio_{r['Etapa']}": r["ndvi_promedio"] for r in resultados}
+
+
 def calcular_prediccion_campo(lat, lon, cultivo, campania, fecha_siembra, df_ventanas,
-                                df_ndvi_punto, modelo_final, features,
-                                mapa_zona_pas, mapa_zona_mani, tabla_target_encoding, promedio_global):
+                              df_ndvi_punto, modelo_final, features,
+                              mapa_zona_pas, mapa_zona_mani, tabla_target_encoding, promedio_global,
+                              fuente_ndvi="departamento", rinde_historico=None,
+                              ndvi_dir="../data/raw/ndvi_departamentos",
+                              ruta_geojson="../data/raw/departamentos_boxes.geojson",
+                              cobertura_minima=0.9, fecha_consulta=None, df_clima_punto=None):
     """
-    Versión actualizada para el modelo final (5.14): Random Forest + Zona +
-    Departamento(TE), sin ninguna columna de ONI (ver notebook 05, 5.11 --
-    el caso de estudio completo de por qué el ONI se descartó).
+    Predice el rinde (qq/ha) de un campo con el modelo final del notebook 05.
 
-    departamento y zona ya NO se piden como parámetro -- se resuelven acá
-    adentro a partir de (lat, lon) y cultivo, de forma no ambigua (polígono
-    real de departamento, no las 15 cajas superpuestas de antes).
+    Departamento y zona se resuelven a partir de (lat, lon) y el cultivo.
 
-    IMPORTANTE: df_ndvi_punto tiene que venir YA DESCARGADO, resuelto antes
-    de llamar a esta función con pedir_ndvi_punto() + descargar_ndvi_punto()
-    por separado (AppEEARS es asíncrono). El clima sí se pide acá adentro
-    porque el endpoint 'point' de NASA POWER responde al instante.
+    fuente_ndvi:
+      - "departamento" (default): NDVI promedio del departamento del campo (todas las coberturas),
+        que es lo que vio el modelo al entrenar.
+      - "punto": NDVI del píxel MODIS del lote (df_ndvi_punto, descargado antes con pedir_ndvi_punto +
+        descargar_ndvi_punto). No es comparable con el entrenamiento: el píxel de un lote cultivado da
+        sistemáticamente más alto que el promedio del departamento.
+      Si se pasa df_ndvi_punto, se calculan los dos NDVI y se devuelven para comparar.
+
+    rinde_historico: DataFrame con Departamento_id, Cultivo, Anio_Inicio, Rinde(qq/Ha)
+      (models/rinde_historico_departamento_cultivo.csv). Hace falta si el modelo usa
+      rinde_prom_5_anios_previos.
+
+    No predice (PrediccionNoDisponible) si:
+      - alguna ventana fenológica tiene datos de clima para menos de cobertura_minima de sus días
+        (etapa que todavía no terminó o días sin dato en NASA POWER);
+      - la serie NDVI no cubre la ventana completa;
+      - alguna feature del modelo queda NaN.
+
+    Devuelve un dict con la predicción y los datos usados.
     """
-    departamento_id, departamento_nombre = determinar_departamento(lat, lon)
+    if fuente_ndvi not in ("departamento", "punto"):
+        raise ValueError("fuente_ndvi tiene que ser 'departamento' o 'punto'.")
+    cultivo = normalizar_cultivo(cultivo)
+    departamento_id, departamento_nombre = determinar_departamento(lat, lon, ruta_geojson)
     zona = obtener_zona_para_departamento(departamento_id, cultivo, mapa_zona_pas, mapa_zona_mani)
 
-    anio_inicio = int(campania.split("/")[0])
+    anio_inicio = int(str(campania).split("/")[0])
     fecha_siembra = pd.Timestamp(fecha_siembra)
-    fecha_fin_datos = pd.Timestamp(year=anio_inicio + 1, month=12, day=31)
-
-    df_clima_punto = obtener_clima_punto(
-        lat, lon, fecha_siembra.strftime("%Y%m%d"), fecha_fin_datos.strftime("%Y%m%d")
-    )
-    clima_por_depto = {departamento_id: df_clima_punto}
-    ndvi_por_depto = {departamento_id: df_ndvi_punto}
+    hoy = pd.Timestamp(fecha_consulta) if fecha_consulta is not None else pd.Timestamp.today().normalize()
+    etapas = _ventanas_del_campo(CULTIVO_A_VENTANA[cultivo], zona, anio_inicio, df_ventanas)
 
     df_camp_fila = pd.DataFrame([{
-        "Cultivo": cultivo,
-        "cultivo_ventana": CULTIVO_A_VENTANA[cultivo],
-        "Zona": zona,
-        "Departamento_id": departamento_id,
-        "Campaña": campania,
-        "Anio_Inicio": anio_inicio,
+        "Cultivo": cultivo, "cultivo_ventana": CULTIVO_A_VENTANA[cultivo], "Zona": zona,
+        "Departamento_id": departamento_id, "Campaña": campania, "Anio_Inicio": anio_inicio,
     }])
 
-    resultados_clima = calcular_features_climaticas(df_camp_fila, clima_por_depto, df_ventanas)
-    resultados_ndvi = calcular_features_ndvi(df_camp_fila, ndvi_por_depto, df_ventanas)
+    # Clima: desde la siembra o el inicio de la primera ventana (lo que sea antes) hasta el fin de la última
+    # ventana, sin pedir días futuros. Las ventanas son el calendario fijo de la zona, igual que al entrenar.
+    if df_clima_punto is None:
+        inicio_clima = min([fecha_siembra] + [ini for ini, _ in etapas.values()])
+        fin_clima = min(max(fin for _, fin in etapas.values()), hoy - pd.Timedelta(days=1))
+        if fin_clima < inicio_clima:
+            raise PrediccionNoDisponible(
+                f"Ninguna ventana fenológica de {cultivo} en {zona} empezó todavía para la campaña {campania}."
+            )
+        df_clima_punto = obtener_clima_punto(lat, lon, inicio_clima.strftime("%Y%m%d"), fin_clima.strftime("%Y%m%d"))
+
+    resultados_clima = calcular_features_climaticas(df_camp_fila, {departamento_id: df_clima_punto}, df_ventanas)
+    cobertura = {r["Etapa"]: r for r in resultados_clima}
+    for etapa, r in cobertura.items():
+        if r["cobertura"] < cobertura_minima:
+            motivo = ("la etapa todavía no terminó" if r["Fecha_Fin"] >= hoy
+                      else "faltan días de clima en NASA POWER")
+            raise PrediccionNoDisponible(
+                f"No se puede predecir: la ventana de {etapa} ({r['Fecha_Inicio'].date()} a {r['Fecha_Fin'].date()}) "
+                f"tiene datos de clima para {r['dias_con_dato']} de {r['dias_ventana']} días "
+                f"({r['cobertura']:.0%}; mínimo {cobertura_minima:.0%}): {motivo}. "
+                f"Con la ventana incompleta, la lluvia acumulada y las rachas dan de menos."
+            )
 
     cols_clima = ["precipitacion_total", "deficit_hidrico_extremo", "temperatura_media",
                   "radiacion_solar_promedio", "amplitud_termica", "estres_termico", "helada_agro"]
-    cols_ndvi = ["ndvi_promedio", "ndvi_n_observaciones"]
+    fila_features = _pivotear_a_una_fila(resultados_clima, "clima", cols_clima)
 
-    fila_clima = _pivotear_a_una_fila(resultados_clima, "clima", cols_clima)
-    fila_ndvi = _pivotear_a_una_fila(resultados_ndvi, "ndvi", cols_ndvi)
-    fila_features = fila_clima.merge(fila_ndvi, on=["Cultivo", "Departamento_id", "Campaña"])
+    ndvi = {}
+    serie_depto = cargar_ndvi_departamento(departamento_id, ndvi_dir, ruta_geojson)
+    if fuente_ndvi == "departamento":
+        ndvi["departamento"] = _features_ndvi(df_camp_fila, departamento_id, serie_depto, df_ventanas, etapas, "departamento")
+    if df_ndvi_punto is not None:
+        try:
+            ndvi["punto"] = _features_ndvi(df_camp_fila, departamento_id, df_ndvi_punto, df_ventanas, etapas, "punto")
+        except PrediccionNoDisponible:
+            if fuente_ndvi == "punto":
+                raise
+    elif fuente_ndvi == "punto":
+        raise ValueError("fuente_ndvi='punto' necesita df_ndvi_punto (NDVI del lote descargado de AppEEARS).")
+    if fuente_ndvi == "punto":
+        print("AVISO: se predice con el NDVI del píxel del lote. El modelo se entrenó con el NDVI promedio del "
+              "departamento (todas las coberturas), así que este valor no es comparable y tiende a dar más alto.")
+    for col, valor in ndvi[fuente_ndvi].items():
+        fila_features[col] = valor
 
-    fila_features["depto_target_encoding"] = obtener_target_encoding(
-        departamento_id, cultivo, tabla_target_encoding, promedio_global
-    )
+    te = obtener_target_encoding(departamento_id, cultivo, tabla_target_encoding, promedio_global)
+    fila_features["depto_target_encoding"] = te
+    if "anio_desde_2000" in features:
+        fila_features["anio_desde_2000"] = anio_inicio - 2000
+    if "rinde_prom_5_anios_previos" in features:
+        if rinde_historico is None:
+            raise ValueError("El modelo usa rinde_prom_5_anios_previos: pasá rinde_historico "
+                             "(models/rinde_historico_departamento_cultivo.csv).")
+        h = rinde_historico[(rinde_historico["Departamento_id"] == departamento_id)
+                            & (rinde_historico["Cultivo"] == cultivo)
+                            & (rinde_historico["Anio_Inicio"].between(anio_inicio - 5, anio_inicio - 1))]
+        # mismo criterio que el notebook 05: sin campañas previas, se imputa con el target encoding
+        fila_features["rinde_prom_5_anios_previos"] = h["Rinde(qq/Ha)"].mean() if len(h) else te
 
     for col in features:
         if col.startswith("Cultivo_") or col.startswith("Zona_"):
             fila_features[col] = 1 if col in (f"Cultivo_{cultivo}", f"Zona_{zona}") else 0
-        elif col not in fila_features.columns:
-            fila_features[col] = np.nan  # feature climática/NDVI que no se pudo calcular
+    activas_cultivo = [c for c in features if c.startswith("Cultivo_") and fila_features[c].iloc[0] == 1]
+    activas_zona = [c for c in features if c.startswith("Zona_") and fila_features[c].iloc[0] == 1]
+    if len(activas_cultivo) != 1 or len(activas_zona) != 1:
+        raise PrediccionNoDisponible(
+            f"El modelo no tiene exactamente una dummy activa de cultivo y una de zona "
+            f"(cultivo: {activas_cultivo or 'ninguna'}, zona: {activas_zona or 'ninguna'}). "
+            f"Cultivo '{cultivo}' o zona '{zona}' no estaban en el entrenamiento."
+        )
 
-    prediccion = modelo_final.predict(fila_features[features])[0]
-    return prediccion, departamento_id, departamento_nombre, zona, campania
+    faltantes = [c for c in features if c not in fila_features.columns or pd.isna(fila_features[c].iloc[0])]
+    if faltantes:
+        raise PrediccionNoDisponible(f"No se puede predecir: faltan estas features del modelo: {', '.join(faltantes)}.")
+
+    prediccion = float(modelo_final.predict(fila_features[features])[0])
+    return {
+        "prediccion": prediccion,
+        "departamento_id": departamento_id,
+        "departamento": departamento_nombre,
+        "zona": zona,
+        "campania": campania,
+        "cultivo": cultivo,
+        "fuente_ndvi": fuente_ndvi,
+        "ndvi": ndvi,
+        "cobertura_clima": {e: round(r["cobertura"], 3) for e, r in cobertura.items()},
+        "features": fila_features[features].iloc[0].to_dict(),
+    }
 
 
 if __name__ == "__main__":

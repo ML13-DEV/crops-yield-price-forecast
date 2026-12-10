@@ -2,9 +2,21 @@ import pandas as pd
 import numpy as np
 
 
+def racha_maxima(condicion):
+    """Máxima cantidad de días consecutivos en que se cumple la condición. NaN si la ventana no tiene datos."""
+    if len(condicion) == 0:
+        return np.nan
+    grupos = (~condicion).cumsum()
+    return condicion.groupby(grupos).sum().max()
+
+
 def calcular_features_climaticas(df_camp, clima_por_depto, df_ventanas):
     """
-    Extraída tal cual del notebook 03 (celda que arma df_resultados_pivot).
+    Misma lógica que el notebook 03 (celda que arma df_resultados_pivot).
+    Una ventana sin ningún dato devuelve NaN en lluvia y rachas (no 0).
+    Además devuelve la cobertura de cada ventana (días con dato / días de la
+    ventana), que usa prediccion_campo.py para no predecir con ventanas
+    incompletas; el notebook 03 no la necesita.
     df_camp tiene que traer 'Cultivo', 'cultivo_ventana', 'Zona',
     'Departamento_id', 'Anio_Inicio', 'Campaña' -- 'cultivo_ventana' es
     necesaria porque Soja 1ra/2da comparten la misma ventana ('Soja' en
@@ -48,46 +60,42 @@ def calcular_features_climaticas(df_camp, clima_por_depto, df_ventanas):
                                     month=ventana['mes_fin'],
                                     day=ventana['dia_fin'])
 
+            dias_ventana = (fecha_fin - fecha_inicio).days + 1
             if df_depto is None:
                 precipitacion_total = temperatura_media = radiacion_solar_promedio = np.nan
                 amplitud_termica = deficit_hidrico_extremo = np.nan
                 estres_termico = helada_agro = np.nan
+                dias_con_dato = 0
             else:
                 df_filtrado = df_depto[
                     (df_depto['Fecha'] >= fecha_inicio) &
                     (df_depto['Fecha'] <= fecha_fin)
                 ]
 
-                precipitacion_total = df_filtrado['PRECTOTCORR'].sum()
+                # sum(min_count=1): una ventana sin ningún dato da NaN, no 0 mm de lluvia
+                precipitacion_total = df_filtrado['PRECTOTCORR'].sum(min_count=1)
                 temperatura_media = df_filtrado['T2M'].mean()
                 radiacion_solar_promedio = df_filtrado['ALLSKY_SFC_SW_DWN'].mean()
                 amplitud_termica = (df_filtrado['T2M_MAX'] - df_filtrado['T2M_MIN']).mean()
 
-                condicion = df_filtrado['PRECTOTCORR'] < 1
-                grupos = (~condicion).cumsum()
-                rachas = condicion.groupby(grupos).sum()
-                deficit_hidrico_extremo = rachas.max() if len(rachas) > 0 else 0
+                deficit_hidrico_extremo = racha_maxima(df_filtrado['PRECTOTCORR'] < 1)
 
-                estres_termico = 0
-                helada_agro = 0
+                # 0 = el umbral no aplica a este cultivo/etapa; NaN = ventana sin datos
+                sin_datos = df_filtrado.empty
+                estres_termico = np.nan if sin_datos else 0
+                helada_agro = np.nan if sin_datos else 0
                 cultivo = fila['Cultivo']
 
                 if cultivo == 'maíz':
-                    condicion = df_filtrado['T2M_MAX'] > 32
-                    grupos = (~condicion).cumsum()
-                    rachas = condicion.groupby(grupos).sum()
-                    estres_termico = rachas.max() if len(rachas) > 0 else 0
+                    estres_termico = racha_maxima(df_filtrado['T2M_MAX'] > 32)
                 elif cultivo in ('soja 1ra', 'soja 2da', 'girasol'):
-                    condicion = df_filtrado['T2M_MAX'] > 35
-                    grupos = (~condicion).cumsum()
-                    rachas = condicion.groupby(grupos).sum()
-                    estres_termico = rachas.max() if len(rachas) > 0 else 0
+                    estres_termico = racha_maxima(df_filtrado['T2M_MAX'] > 35)
                 elif cultivo == 'trigo total':
                     if ventana['etapa'] == 'floracion':
-                        condicion = df_filtrado['T2M_MIN'] <= 2
-                        grupos = (~condicion).cumsum()
-                        rachas = condicion.groupby(grupos).sum()
-                        helada_agro = rachas.max() if len(rachas) > 0 else 0
+                        helada_agro = racha_maxima(df_filtrado['T2M_MIN'] <= 2)
+
+                # cobertura: días de la ventana con dato de lluvia y temperatura / días de la ventana
+                dias_con_dato = int(df_filtrado.dropna(subset=['PRECTOTCORR', 'T2M'])['Fecha'].dt.normalize().nunique())
 
             calculos = {
                 'Cultivo': fila['Cultivo'],
@@ -102,7 +110,10 @@ def calcular_features_climaticas(df_camp, clima_por_depto, df_ventanas):
                 'radiacion_solar_promedio': radiacion_solar_promedio,
                 'amplitud_termica': amplitud_termica,
                 'estres_termico': estres_termico,
-                'helada_agro': helada_agro
+                'helada_agro': helada_agro,
+                'dias_con_dato': dias_con_dato,
+                'dias_ventana': dias_ventana,
+                'cobertura': dias_con_dato / dias_ventana,
             }
 
             resultados.append(calculos)
@@ -111,7 +122,7 @@ def calcular_features_climaticas(df_camp, clima_por_depto, df_ventanas):
 
 
 def calcular_features_ndvi(df_camp, ndvi_por_depto, df_ventanas):
-    """Extraída tal cual del notebook 03 -- mismo criterio que la de clima."""
+    """Misma lógica que el notebook 03 (NDVI promedio de las composiciones MODIS que caen en la ventana)."""
     if df_camp is None or ndvi_por_depto is None or df_ventanas is None:
         raise ValueError("Los parámetros de entrada no pueden ser None")
 

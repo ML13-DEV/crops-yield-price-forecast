@@ -1,0 +1,106 @@
+{
+  "girasol": {
+    "15d": {
+      "p10_ratio": 0.9609,
+      "p90_ratio": 1.0506,
+      "mape_naive_pct": 3.5,
+      "semanas_evaluadas": 881
+    },
+    "30d": {
+      "p10_ratio": 0.9234,
+      "p90_ratio": 1.1076,
+      "mape_naive_pct": 5.77,
+      "semanas_evaluadas": 879
+    },
+    "60d": {
+      "p10_ratio": 0.8878,
+      "p90_ratio": 1.1489,
+      "mape_naive_pct": 8.59,
+      "semanas_evaluadas": 875
+    },
+    "90d": {
+      "p10_ratio": 0.8514,
+      "p90_ratio": 1.2245,
+      "mape_naive_pct": 11.22,
+      "semanas_evaluadas": 870
+    }
+  },
+  "maiz": {
+    "15d": {
+      "p10_ratio": 0.9444,
+      "p90_ratio": 1.0615,
+      "mape_naive_pct": 3.7,
+      "semanas_evaluadas": 881
+    },
+    "30d": {
+      "p10_ratio": 0.9085,
+      "p90_ratio": 1.0997,
+      "mape_naive_pct": 5.78,
+      "semanas_evaluadas": 879
+    },
+    "60d": {
+      "p10_ratio": 0.8736,
+      "p90_ratio": 1.1432,
+      "mape_naive_pct": 8.8,
+      "semanas_evaluadas": 875
+    },
+    "90d": {
+      "p10_ratio": 0.8387,
+      "p90_ratio": 1.2127,
+      "mape_naive_pct": 11.42,
+      "semanas_evaluadas": 870
+    }
+  },
+  "soja": {
+    "15d": {
+      "p10_ratio": 0.952,
+      "p90_ratio": 1.0516,
+      "mape_naive_pct": 3.36,
+      "semanas_evaluadas": 881
+    },
+    "30d": {
+      "p10_ratio": 0.9279,
+      "p90_ratio": 1.0865,
+      "mape_naive_pct": 5.36,
+      "semanas_evaluadas": 879
+    },
+    "60d": {
+      "p10_ratio": 0.8885,
+      "p90_ratio": 1.1338,
+      "mape_naive_pct": 8.02,
+      "semanas_evaluadas": 875
+    },
+    "90d": {
+      "p10_ratio": 0.8654,
+      "p90_ratio": 1.1845,
+      "mape_naive_pct": 10.4,
+      "semanas_evaluadas": 870
+    }
+  },
+  "trigo": {
+    "15d": {
+      "p10_ratio": 0.9536,
+      "p90_ratio": 1.0553,
+      "mape_naive_pct": 3.39,
+      "semanas_evaluadas": 881
+    },
+    "30d": {
+      "p10_ratio": 0.9221,
+      "p90_ratio": 1.0924,
+      "mape_naive_pct": 5.74,
+      "semanas_evaluadas": 879
+    },
+    "60d": {
+      "p10_ratio": 0.8796,
+      "p90_ratio": 1.1496,
+      "mape_naive_pct": 9.02,
+      "semanas_evaluadas": 875
+    },
+    "90d": {
+      "p10_ratio": 0.8458,
+      "p90_ratio": 1.1815,
+      "mape_naive_pct": 12.09,
+      "semanas_evaluadas": 870
+    }
+  }
+}

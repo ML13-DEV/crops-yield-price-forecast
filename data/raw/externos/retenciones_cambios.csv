@@ -1,0 +1,32 @@
+fecha_desde,soja,maiz,trigo,girasol,esquema,norma_o_evento,confianza,nota
+2002-01-01,0.0,0.0,0.0,0.0,fijo,Sin derechos de exportacion para granos,alta,
+2002-02-13,13.5,10.0,10.0,13.5,fijo,Decreto 310/2002,media,Fecha exacta de vigencia aproximada (febrero 2002)
+2002-04-09,23.5,20.0,20.0,23.5,fijo,Suba de abril 2002,media,Fecha exacta de vigencia aproximada (abril 2002)
+2007-01-10,27.5,20.0,20.0,23.5,fijo,Suba soja enero 2007,baja,Fecha y alicuota de soja a confirmar
+2007-11-08,35.0,25.0,28.0,32.0,fijo,Suba noviembre 2007,media,
+2008-03-12,44.1,24.2,27.1,39.1,movil,Resolucion 125/2008 (retenciones moviles),baja,Alicuotas variables segun precio FOB; valores aproximados al momento del anuncio
+2008-07-18,35.0,25.0,28.0,32.0,fijo,Derogacion de la Resolucion 125 (vuelta a nov-2007),media,
+2008-12-24,35.0,20.0,23.0,32.0,fijo,Resoluciones conjuntas 26 a 29/2008 (baja 5 puntos trigo y maiz),alta,
+2015-12-17,30.0,0.0,0.0,0.0,fijo,Decreto 133/2015,media,Fecha exacta de publicacion a confirmar
+2018-01-01,29.5,0.0,0.0,0.0,fijo,Decreto 1343/2017 (baja soja 0.5 puntos por mes),media,
+2018-02-01,29.0,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-03-01,28.5,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-04-01,28.0,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-05-01,27.5,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-06-01,27.0,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-07-01,26.5,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-08-01,26.0,0.0,0.0,0.0,fijo,Decreto 1343/2017,media,
+2018-09-04,18.0,0.0,0.0,0.0,pesos_por_dolar,Decreto 793/2018: 12% con tope de 4 ARS por USD para todos; soja 18% mas eso,alta,Ademas se pagaban 4 ARS por USD exportado (tope 12%); esa parte no esta en las columnas. Efectivo aprox: 10% al inicio y 7% al final para maiz trigo y girasol; soja 18 puntos arriba
+2019-12-14,30.0,12.0,12.0,12.0,fijo,Decreto 37/2019,media,Algunas fuentes indican 27% para soja
+2020-03-05,33.0,12.0,12.0,7.0,fijo,Decreto 230/2020,media,
+2020-10-01,30.0,12.0,12.0,7.0,fijo,Baja temporal soja octubre 2020,baja,Esquema escalonado oct-dic 2020 a confirmar
+2020-11-01,31.5,12.0,12.0,7.0,fijo,Baja temporal soja noviembre 2020,baja,
+2020-12-01,32.0,12.0,12.0,7.0,fijo,Baja temporal soja diciembre 2020,baja,
+2021-01-01,33.0,12.0,12.0,7.0,fijo,Vuelta a 33% soja,media,
+2025-01-27,26.0,9.5,9.5,5.5,fijo,Decreto 38/2025 (baja temporal hasta el 30-06-2025),alta,
+2025-07-01,33.0,12.0,9.5,7.0,fijo,Fin de la baja temporal (trigo sigue en 9.5),media,
+2025-07-31,26.0,9.5,9.5,5.5,fijo,Decreto 526/2025 (baja permanente),media,Fecha de vigencia aproximada (ultima semana de julio 2025)
+2025-09-22,0.0,0.0,0.0,0.0,fijo,Retenciones 0% temporales hasta cubrir 7.000 millones de USD,media,El cupo se cubrio en pocos dias
+2025-09-25,26.0,9.5,9.5,5.5,fijo,Fin del programa de retenciones 0%,media,
+2025-12-12,24.0,8.5,7.5,4.5,fijo,Baja permanente diciembre 2025,alta,
+2026-06-04,24.0,8.5,5.5,4.5,fijo,Decreto 423/2026 (trigo y cebada),alta,

@@ -38,5 +38,7 @@
   "Zona_SE BA",
   "Zona_SL",
   "Zona_SO BA-S LP",
+  "anio_desde_2000",
+  "rinde_prom_5_anios_previos",
   "depto_target_encoding"
 ]

@@ -1,0 +1,50 @@
+validacion,modelo,cultivo,mae,r2
+Interpolación (GroupKFold por campaña),Modelo final,GLOBAL,5.340801754366448,0.8665012535498561
+Interpolación (GroupKFold por campaña),Modelo final,girasol,3.0970545587699987,0.4463002621728215
+Interpolación (GroupKFold por campaña),Modelo final,maní,4.418868598424579,0.45777367215075915
+Interpolación (GroupKFold por campaña),Modelo final,maíz,9.654651949985107,0.6493387607518739
+Interpolación (GroupKFold por campaña),Modelo final,soja 1ra,4.337573407284463,0.5715289588705007
+Interpolación (GroupKFold por campaña),Modelo final,soja 2da,4.126191730467869,0.46142655633878227
+Interpolación (GroupKFold por campaña),Modelo final,trigo total,5.120714485124372,0.684375578180853
+Interpolación (GroupKFold por campaña),Ref. B,GLOBAL,6.323950000568705,0.8108293140550509
+Interpolación (GroupKFold por campaña),Ref. B,girasol,3.2557244843612394,0.4045657891627018
+Interpolación (GroupKFold por campaña),Ref. B,maní,5.806313935989519,0.09399616365886831
+Interpolación (GroupKFold por campaña),Ref. B,maíz,12.006338439919226,0.4753815215227536
+Interpolación (GroupKFold por campaña),Ref. B,soja 1ra,5.054808130158625,0.4258858870606591
+Interpolación (GroupKFold por campaña),Ref. B,soja 2da,4.8701964577197465,0.2621355455384462
+Interpolación (GroupKFold por campaña),Ref. B,trigo total,5.902000796463631,0.5812183005314027
+Interpolación (GroupKFold por campaña),Ref. C,GLOBAL,6.115230740599447,0.8165104551529123
+Interpolación (GroupKFold por campaña),Ref. C,girasol,3.0967770044062495,0.4585378249598202
+Interpolación (GroupKFold por campaña),Ref. C,maní,4.0323094422368415,0.5276115193459805
+Interpolación (GroupKFold por campaña),Ref. C,maíz,11.515983321738565,0.4888741612266856
+Interpolación (GroupKFold por campaña),Ref. C,soja 1ra,4.931417987265057,0.4344631958728109
+Interpolación (GroupKFold por campaña),Ref. C,soja 2da,4.86137552366203,0.25199281021923037
+Interpolación (GroupKFold por campaña),Ref. C,trigo total,5.749942372127929,0.6017754129810398
+Pronóstico (walk-forward),Modelo final,GLOBAL,5.532625493403121,0.8624525941949401
+Pronóstico (walk-forward),Modelo final,girasol,3.101495673503375,0.3910463069216671
+Pronóstico (walk-forward),Modelo final,maní,4.868566940610195,0.10965446065872642
+Pronóstico (walk-forward),Modelo final,maíz,9.927734300972102,0.5822582614456722
+Pronóstico (walk-forward),Modelo final,soja 1ra,4.5391313012650025,0.5499533949633508
+Pronóstico (walk-forward),Modelo final,soja 2da,4.442148276825489,0.4102101189520164
+Pronóstico (walk-forward),Modelo final,trigo total,5.250752489159306,0.6924035389250103
+Pronóstico (walk-forward),Ref. B,GLOBAL,6.709943537908348,0.795022799038732
+Pronóstico (walk-forward),Ref. B,girasol,3.472072667280529,0.26746468447847327
+Pronóstico (walk-forward),Ref. B,maní,6.419202559774559,-0.5351136346005823
+Pronóstico (walk-forward),Ref. B,maíz,12.626826803619485,0.3386368728268182
+Pronóstico (walk-forward),Ref. B,soja 1ra,5.467129069024993,0.35409388470715497
+Pronóstico (walk-forward),Ref. B,soja 2da,5.276922529173033,0.17109055301698362
+Pronóstico (walk-forward),Ref. B,trigo total,6.1363896656374735,0.5886212843480839
+Pronóstico (walk-forward),Ref. C,GLOBAL,6.439315557196458,0.7981045016542263
+Pronóstico (walk-forward),Ref. C,girasol,3.2018485326124466,0.3550444364730343
+Pronóstico (walk-forward),Ref. C,maní,5.073643892260773,0.04991398699701466
+Pronóstico (walk-forward),Ref. C,maíz,11.929844575033288,0.3480435755219634
+Pronóstico (walk-forward),Ref. C,soja 1ra,5.254193156925613,0.3617348800609852
+Pronóstico (walk-forward),Ref. C,soja 2da,5.3344080221248635,0.1383373337001872
+Pronóstico (walk-forward),Ref. C,trigo total,5.983380197343265,0.5922945699920599
+Pronóstico (walk-forward),Ref. E,GLOBAL,6.339360192752952,0.8091747221575548
+Pronóstico (walk-forward),Ref. E,girasol,3.134422957189654,0.3702696898816402
+Pronóstico (walk-forward),Ref. E,maní,4.803647598611982,0.08013905877145722
+Pronóstico (walk-forward),Ref. E,maíz,11.756680685358255,0.39589744330395626
+Pronóstico (walk-forward),Ref. E,soja 1ra,5.262146520238997,0.36961715559372055
+Pronóstico (walk-forward),Ref. E,soja 2da,5.32758797059931,0.1395529013497423
+Pronóstico (walk-forward),Ref. E,trigo total,5.7413063430698745,0.6169266716500466
