@@ -248,7 +248,7 @@ crops-yield-price-forecast/
 │   ├── app.py                        # Streamlit demo
 │   ├── prediccion_campo.py           # field-level (lat/lon) prediction
 │   ├── features_comunes.py           # climate/NDVI features shared by notebooks and scripts
-│   ├── validar_productor.py          # validation against a producer's fields
+│   ├── validar_productor.py          # validation against a producer's fields (data not included)
 │   ├── comparar_te.py                # final model vs. model without department history, on those fields
 │   ├── data_collection.py            # NASA POWER climate download
 │   ├── obtener_poligonos_departamentos.py

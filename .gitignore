@@ -30,3 +30,13 @@ venv/
 data/raw/clima/
 # Datos de investing.com (no se redistribuyen: ver README, sección Price forecasting)
 data/raw/externos/cbot/
+
+# Datos de lotes de un productor (privados: ubicación, fechas de siembra y rindes reales). Quedan solo en la máquina local
+src/lotes_productor.csv
+src/resultados_validacion_productor.csv
+src/comparacion_con_sin_TE.csv
+src/ndvi_lotes/
+src/ndvi_lotes_task_ids.json
+
+# Datos privados de terceros (por ejemplo, la tabla de rindes de ABRAS)
+data/privado/
